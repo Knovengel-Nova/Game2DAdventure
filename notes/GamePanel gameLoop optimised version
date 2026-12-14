@@ -1,0 +1,55 @@
+Corrected GameLoop
+spends no extra cpu utilization while calculating nanosec()
+
+@Override
+    public void run() {
+
+        double drawInterval = 1000000000.0 / FPS;
+        double delta = 0;
+
+        long lastTime = System.nanoTime();
+        long currentTime;
+
+        long timer = 0;
+        int updateCount = 0;
+
+        while (gameThread != null) {
+
+            currentTime = System.nanoTime();
+
+            long elapsedTime = currentTime - lastTime;
+            lastTime = currentTime;
+
+            // Prevent huge catch-up updates after a pause
+            elapsedTime = Math.min(elapsedTime, 250_000_000L);
+
+            delta += elapsedTime / drawInterval;
+            timer += elapsedTime;
+
+            boolean updated = false;
+
+            while (delta >= 1) {
+                update();
+                delta--;
+                updateCount++;
+                updated = true;
+            }
+
+            if (updated) {
+                repaint();
+            }
+
+            if (timer >= 1000000000L) {
+                System.out.println("UPS: " + updateCount);
+                updateCount = 0;
+                timer -= 1000000000L;
+            }
+
+            // Sleep until the next update
+            long remainingTime = (long) (drawInterval - (System.nanoTime() - currentTime));
+
+            if (remainingTime > 0) {
+                java.util.concurrent.locks.LockSupport.parkNanos(remainingTime);
+            }
+        }
+    }
