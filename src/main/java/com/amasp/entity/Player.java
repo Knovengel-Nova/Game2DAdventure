@@ -12,11 +12,24 @@ public class Player extends Entity{
     GamePanel gp;
     KeyHandler keyH;
 
+    public final int screenX;
+    public final int screenY;
+    public int hasKey = 0;
+
     public Player(GamePanel gp, KeyHandler keyH) {
         this.gp = gp;
         this.keyH = keyH;
         setDefaultValues();
         getPlayerImager();
+        solidArea = new Rectangle();
+        solidArea.x = 8;
+        solidArea.y = 16;
+        solidAreaDefaultX = solidArea.x;
+        solidAreaDefaultY = solidArea.y;
+        solidArea.width = 32;
+        solidArea.height = 32;
+        screenX = gp.screenWidth/2 - (gp.tileSize/2);
+        screenY = gp.screenHeight/2 -  (gp.tileSize/2);
     }
 
     public void getPlayerImager(){
@@ -35,8 +48,8 @@ public class Player extends Entity{
     }
 
     public void setDefaultValues(){
-        x  = 100;
-        y = 100;
+        worldX  = 30*gp.tileSize;
+        worldY = 45*gp.tileSize;
         speed = 4;
         direction = "down";
     }
@@ -46,16 +59,39 @@ public class Player extends Entity{
         if(keyH.upPressed || keyH.downPressed || keyH.leftPressed || keyH.rightPressed){
             if(keyH.upPressed){
                 direction = "up";
-                y -= speed;
             }if(keyH.downPressed){
                 direction = "down";
-                y += speed;
             }if(keyH.leftPressed){
                 direction = "left";
-                x -= speed;
             }if(keyH.rightPressed){
                 direction = "right";
-                x += speed;
+            }
+
+            //  CHECK TILE COLLISION
+            collisionOn = false;
+            gp.collisionDetector.checkTile(this);
+
+            // CHECK OBJECT COLLISION
+            int objInedex = gp.collisionDetector.checkObject(this, true);
+            pickupObject(objInedex);
+
+
+            //  IF COLLISION IS FALSE THE PLAYER CAN MOVE
+            if(!collisionOn){
+                switch(direction){
+                    case "up":
+                        worldY -= speed;
+                        break;
+                    case "down":
+                        worldY += speed;
+                        break;
+                    case "left":
+                        worldX -= speed;
+                        break;
+                    case "right":
+                        worldX += speed;
+                        break;
+                }
             }
 
             spriteCounter++;
@@ -67,6 +103,33 @@ public class Player extends Entity{
                 }
                 spriteCounter = 0;
 
+            }
+        }
+    }
+
+    public void pickupObject(int i){
+        if(i != 999){
+            String name = gp.obj[i].name;
+
+            switch (name){
+                case "key":
+                    hasKey++;
+                    gp.obj[i] = null;
+                    System.out.println("Keys: "+hasKey);
+                    break;
+                case "door":
+                    if(hasKey > 0){
+                        gp.obj[i] = null;
+                        hasKey--;
+                    }
+                    System.out.println("Keys: "+hasKey);
+                    break;
+
+                case "boots":
+                    speed+=2;
+                    gp.obj[i] = null;
+                    System.out.println("Speed: "+speed);
+                    break;
             }
         }
     }
@@ -109,6 +172,6 @@ public class Player extends Entity{
 
         }
 
-        g2.drawImage(img,x,y,gp.tileSize, gp.tileSize,  null);
+        g2.drawImage(img, screenX, screenY, gp.tileSize, gp.tileSize, null);
     }
 }

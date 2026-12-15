@@ -1,6 +1,7 @@
 package com.amasp.main;
 
 import com.amasp.entity.Player;
+import com.amasp.objects.SuperObject;
 import com.amasp.tile.TileManager;
 
 import javax.swing.*;
@@ -16,13 +17,24 @@ public class GamePanel extends JPanel implements Runnable{
     public final int screenWidth = tileSize * maxScreenCol;    //  768px
     public final int screenHeight = tileSize * maxScreenRow;   //  576px
 
+    //WORLD SETTINGS
+    public final int maxWorldCol = 50;
+    public final int maxWorldRow = 50;
+    public final int worldWidth = tileSize * maxWorldCol;
+    public final int worldHeight = tileSize * maxWorldRow;
+
     // FPS
-    int FPS = 60;
+    int FPS = 100;
 
     KeyHandler keyH = new KeyHandler();
     Thread gameThread;
     TileManager tileM = new TileManager(this);
-    Player player = new Player(this, keyH);
+    public CollisionDetector collisionDetector = new CollisionDetector(this);
+    public Player player = new Player(this, keyH);
+    public AssetSetter assetSetter = new AssetSetter(this);
+    public SuperObject obj[] = new SuperObject[10];
+
+
 
     //  set player's default positions
     int playerX = 100;
@@ -35,6 +47,10 @@ public class GamePanel extends JPanel implements Runnable{
         this.setDoubleBuffered(true);
         this.addKeyListener(keyH);
         this.setFocusable(true);
+    }
+
+    public void setupGame(){
+        assetSetter.setObject();
     }
 
     public void startGameThread(){
@@ -81,7 +97,17 @@ public class GamePanel extends JPanel implements Runnable{
         super.paintComponent(g);
 
         Graphics2D g2 = (Graphics2D) g;
+        // Tile
         tileM.draw(g2);
+
+        // Objects
+        for(int i = 0; i < obj.length; i++){
+            if(obj[i] != null){
+                obj[i].draw(g2, this);
+            }
+        }
+
+        // PLayer
         player.draw(g2);
         g2.dispose();
     }
